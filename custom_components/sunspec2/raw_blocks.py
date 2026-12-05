@@ -89,7 +89,7 @@ def _decode_raw(field: RawField, data: bytes, word_order: str) -> Any:
         return "".join(ch for ch in text if ch.isprintable()).strip()
     if kind in ("uint16", "int16"):
         (value,) = _register_words(data, field.offset, 1)
-        if value == _NOT_IMPLEMENTED[kind]:
+        if value == _missing(field):
             return None
         return value - 0x10000 if kind == "int16" and value >= 0x8000 else value
     if kind in ("uint32", "int32", "float32"):
@@ -99,13 +99,18 @@ def _decode_raw(field: RawField, data: bytes, word_order: str) -> Any:
             if math.isnan(number) or abs(number) > _FLOAT_LIMIT:
                 return None
             return number
-        if value == _NOT_IMPLEMENTED[kind]:
+        if value == _missing(field):
             return None
         return value - 0x100000000 if kind == "int32" and value >= 0x80000000 else value
     if kind == "uint64":
         value = _join(_register_words(data, field.offset, 4), word_order)
-        return None if value == _NOT_IMPLEMENTED[kind] else value
+        return None if value == _missing(field) else value
     raise ValueError(f"unknown raw field kind {kind!r}")
+
+
+def _missing(field: RawField) -> int:
+    """The raw value that stands for "no reading" in ``field``."""
+    return field.missing if field.missing is not None else _NOT_IMPLEMENTED[field.kind]
 
 
 def decode_block(block: RawBlock, data: bytes) -> dict[str, Any]:
@@ -183,7 +188,10 @@ class RawBlockReader:
                 continue
             try:
                 data = await self._api.async_read_block(
-                    block.address, block.count, unit_id_offset=block.unit_id_offset
+                    block.address,
+                    block.count,
+                    unit_id_offset=block.unit_id_offset,
+                    input_registers=block.input_registers,
                 )
                 decoded = decode_block(block, data)
             except DeviceError as exc:

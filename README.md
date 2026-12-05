@@ -64,7 +64,7 @@ setting, the entry links to a page with the details:
 **SAJ** R6-T2 with the eSolar AIO3 module (see [docs/saj.md](docs/saj.md)) .  
 **SMA** Sunny Boy, Tripower (needs unit ID 126, see [docs/sma.md](docs/sma.md)) .  
 **SolarEdge** SE, HD-Wave, Energy Hub (see [docs/solaredge.md](docs/solaredge.md)) .  
-**Sungrow** SG, SH .  
+**Sungrow** SG, SH (battery on SH, see [docs/sungrow.md](docs/sungrow.md)) .  
 **SunPower** .  
 
 
@@ -195,6 +195,9 @@ get more than that:
 - **SAJ R6-T2** with the eSolar AIO3 module gets today's and this month's
   energy and the voltage, current and power of each solar input. See
   **[docs/saj.md](docs/saj.md)**.
+- **Sungrow SH** with a battery gets a battery device with charge
+  level, power, temperature and energy counters, read from Sungrow's
+  own data. See **[docs/sungrow.md](docs/sungrow.md)**.
 
 **Export controls** appear when your inverter supports them:
 

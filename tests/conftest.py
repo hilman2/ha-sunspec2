@@ -13,6 +13,8 @@ import pytest
 from custom_components.sunspec2.api import SunSpecApiClient
 from custom_components.sunspec2.errors import TransientError
 from custom_components.sunspec2.errors import TransportError
+from custom_components.sunspec2.pysunspec2.modbus.modbus import FUNC_READ_HOLDING
+from custom_components.sunspec2.pysunspec2.modbus.modbus import FUNC_READ_INPUT
 from custom_components.sunspec2.pysunspec2.modbus.modbus import ModbusClientException
 from custom_components.sunspec2.pysunspec2.modbus.modbus import ModbusClientTimeout
 
@@ -25,6 +27,7 @@ from .kostal_registers import plenticore_registers
 from .saj_registers import r6_registers
 from .sma_registers import smart_energy_registers
 from .solaredge_registers import home_hub_registers
+from .sungrow_registers import sh_battery_registers
 
 pytest_plugins = "pytest_homeassistant_custom_component"
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -51,6 +54,9 @@ class MockFileClientDevice(modbus_client.FileClientDevice):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.registers: dict[int, int] = {}
+        # Input registers (function 04), a separate address space from
+        # the holding registers, for a vendor such as Sungrow.
+        self.input_registers: dict[int, int] = {}
         self.hang: set[int] = set()
         # Registers of other units on the same connection, keyed by
         # unit id, for a vendor that keeps its own profile under
@@ -70,15 +76,16 @@ class MockFileClientDevice(modbus_client.FileClientDevice):
     def connect(self):
         return True
 
-    def read(self, addr=None, count=None):
+    def read(self, addr=None, count=None, op=FUNC_READ_HOLDING):
         if addr is None:
             return super().read()
         if addr in self.hang:
             raise ModbusClientTimeout("Response timeout")
+        registers = self.input_registers if op == FUNC_READ_INPUT else self.registers
         addresses = range(addr, addr + count)
-        if any(address not in self.registers for address in addresses):
+        if any(address not in registers for address in addresses):
             raise ModbusClientException("Modbus exception 2")
-        return b"".join(self.registers[address].to_bytes(2, "big") for address in addresses)
+        return b"".join(registers[address].to_bytes(2, "big") for address in addresses)
 
     def write(self, addr=None, data=None):
         if addr is None:
@@ -112,13 +119,17 @@ class MockFileClientDevice(modbus_client.FileClientDevice):
     async def async_disconnect(self):
         return None
 
-    async def async_read(self, addr, count):
-        return self.read(addr, count)
+    async def async_read(self, addr, count, op=FUNC_READ_HOLDING):
+        return self.read(addr, count, op)
 
     async def async_write(self, addr, data):
         return self.write(addr, data)
 
-    async def async_read_unit(self, unit_id, addr, count):
+    async def async_read_unit(self, unit_id, addr, count, op=FUNC_READ_HOLDING):
+        # ``unit_registers`` holds holding registers only. A profile that
+        # reads input registers on another unit needs them added here.
+        if op != FUNC_READ_HOLDING:
+            raise NotImplementedError("input registers of another unit are not mocked")
         return self.read_unit(unit_id, addr, count)
 
     async def async_write_unit(self, unit_id, addr, data):
@@ -356,6 +367,18 @@ def sunspec_saj_client_mock():
     client = MockFileClientDevice("./tests/test_data/inverter_saj.json")
     client.scan()
     client.registers = r6_registers()
+    with (
+        patch("custom_components.sunspec2.SunSpecApiClient.modbus_connect", return_value=client),
+    ):
+        yield client
+
+
+@pytest.fixture
+def sunspec_sungrow_client_mock():
+    """A Sungrow SH10RT with a battery: models 1 and 101, the battery in Sungrow's input registers."""
+    client = MockFileClientDevice("./tests/test_data/inverter_sungrow.json")
+    client.scan()
+    client.input_registers = sh_battery_registers()
     with (
         patch("custom_components.sunspec2.SunSpecApiClient.modbus_connect", return_value=client),
     ):

@@ -8,7 +8,7 @@ manufacturer, and ``Md``, ``Opt`` and ``Vr`` tell a manufacturer's
 generations apart.
 
 The profiles are Fronius in two generations, SolarEdge, SMA, Kostal,
-APsystems, SAJ and FranklinWH. ``profile.py`` holds the shape, the vendor
+APsystems, SAJ, FranklinWH and Sungrow. ``profile.py`` holds the shape, the vendor
 modules hold the knowledge and its sources.
 """
 
@@ -26,6 +26,7 @@ from .profile import plan_write
 from .saj import SAJ
 from .sma import SMA
 from .solaredge import SOLAREDGE
+from .sungrow import SUNGROW
 
 # Where two profiles share a manufacturer, the one that identifies its
 # devices goes before the one that takes the rest.
@@ -38,6 +39,7 @@ PROFILES: tuple[VendorProfile, ...] = (
     APSYSTEMS,
     SAJ,
     FRANKLINWH,
+    SUNGROW,
 )
 
 

@@ -44,6 +44,8 @@ from .pysunspec2.modbus.client import SunSpecModbusClientError
 from .pysunspec2.modbus.client import SunSpecModbusClientException
 from .pysunspec2.modbus.client import SunSpecModbusClientTimeout
 from .pysunspec2.modbus.client import SunSpecModbusValueError
+from .pysunspec2.modbus.modbus import FUNC_READ_HOLDING
+from .pysunspec2.modbus.modbus import FUNC_READ_INPUT
 from .pysunspec2.modbus.modbus import ModbusClientConnectionClosed
 from .pysunspec2.modbus.modbus import ModbusClientError
 from .pysunspec2.modbus.modbus import ModbusClientException
@@ -373,8 +375,14 @@ class SunSpecApiClient:
                 f"Modbus exception while writing model {model_id} point {point_name}: {exc}"
             ) from exc
 
-    async def async_read_block(self, address: int, count: int, unit_id_offset: int = 0) -> bytes:
-        """Read ``count`` holding registers at ``address`` over the live session.
+    async def async_read_block(
+        self,
+        address: int,
+        count: int,
+        unit_id_offset: int = 0,
+        input_registers: bool = False,
+    ) -> bytes:
+        """Read ``count`` registers at ``address`` over the live session.
 
         For the registers a vendor keeps outside the SunSpec models,
         see ``raw_blocks.py``. The coordinator calls this inside its
@@ -382,6 +390,8 @@ class SunSpecApiClient:
         ``unit_id_offset`` addresses another unit on the same
         connection, the entry's unit id plus the offset: SMA keeps its
         own registers 123 unit ids below the SunSpec ones.
+        ``input_registers`` reads the input registers (function 04)
+        instead of the holding registers (function 03).
 
         Raises:
             DeviceError: The device answered with a Modbus exception,
@@ -392,7 +402,8 @@ class SunSpecApiClient:
         unit_id = self._unit_id + unit_id_offset if unit_id_offset else None
         client = await self.async_get_client()
         try:
-            data = await self._async_read_block(client, address, count, unit_id)
+            op = FUNC_READ_INPUT if input_registers else FUNC_READ_HOLDING
+            data = await self._async_read_block(client, address, count, unit_id, op)
         except (SunSpecModbusClientTimeout, ModbusClientTimeout) as exc:
             raise TransientError(f"Modbus read timeout at register {address}") from exc
         except (SunSpecModbusClientException, ModbusClientException) as exc:
@@ -406,12 +417,12 @@ class SunSpecApiClient:
         return bytes(data)
 
     async def _async_read_block(
-        self, client: SunSpecClient, address: int, count: int, unit_id: int | None
+        self, client: SunSpecClient, address: int, count: int, unit_id: int | None, op: int
     ) -> bytes | None:
         if unit_id is None:
-            data: bytes | None = await client.async_read(address, count)
+            data: bytes | None = await client.async_read(address, count, op=op)
             return data
-        other: bytes | None = await client.async_read_unit(unit_id, address, count)
+        other: bytes | None = await client.async_read_unit(unit_id, address, count, op=op)
         return other
 
     async def async_write_block(self, address: int, data: bytes, unit_id_offset: int = 0) -> None:

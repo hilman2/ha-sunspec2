@@ -23,6 +23,8 @@ class FakeUnit:
 
     def __init__(self, holding: dict[int, int] | None = None, unit_id: int = 1) -> None:
         self.holding: dict[int, int] = holding if holding is not None else {}
+        #: The input registers (function 04), a separate address space.
+        self.input: dict[int, int] = {}
         self.unit_id = unit_id
         self.reads: list[tuple[int, int]] = []
         self.writes: list[tuple[int, list[int]]] = []
@@ -33,17 +35,20 @@ class FakeUnit:
         self.timeouts: list[float | None] = []
 
     async def read_holding_registers(self, address: int, count: int) -> list[int]:
+        return self._read(self.holding, address, count)
+
+    async def read_input_registers(self, address: int, count: int) -> list[int]:
+        return self._read(self.input, address, count)
+
+    def _read(self, registers: dict[int, int], address: int, count: int) -> list[int]:
         self.reads.append((address, count))
         self._maybe_fail()
         words = []
         for register in range(address, address + count):
-            if register not in self.holding:
+            if register not in registers:
                 raise IllegalDataAddressError()
-            words.append(self.holding[register])
+            words.append(registers[register])
         return words
-
-    async def read_input_registers(self, address: int, count: int) -> list[int]:
-        return await self.read_holding_registers(address, count)
 
     async def write_registers(self, address: int, values: list[int]) -> None:
         self._maybe_fail()
