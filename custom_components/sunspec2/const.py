@@ -4,7 +4,7 @@ from __future__ import annotations
 
 NAME = "SunSpec 2"
 DOMAIN = "sunspec2"
-VERSION = "2026.11.1"
+VERSION = "2026.12.0"
 
 ISSUE_URL = "https://github.com/hilman2/ha-sunspec2/issues"
 

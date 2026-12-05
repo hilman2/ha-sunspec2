@@ -34,5 +34,5 @@
   "loggers": ["modbus_connection", "tmodbus"],
   "quality_scale": "silver",
   "requirements": ["modbus-connection[tmodbus]>=4.12.0,<5", "tmodbus>=0.6.2"],
-  "version": "2026.11.1"
+  "version": "2026.12.0"
 }
