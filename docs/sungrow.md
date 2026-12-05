@@ -38,9 +38,9 @@ inverter without one gets the inverter sensors and nothing else.
 
 ## Things to know
 
-- **Battery device missing, or no Power sensor?** Update the firmware
-  of the inverter and of the dongle. Older firmware lacks some of the
-  registers the integration reads.
+- **Battery device missing, or no Power or Current sensor?** On a
+  WiNet-S dongle, update its firmware first (see above). If that does
+  not help, please open an issue with the diagnostics download.
 - **The battery device has no manufacturer or serial number.**
   Sungrow's registers do not say which battery is connected.
 - **A three-phase SH inverter may show up as "Inverter (Single
