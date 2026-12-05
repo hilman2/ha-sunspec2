@@ -120,10 +120,9 @@ class SunSpecModbusClientDeviceUnit(client.SunSpecModbusClientDevice):
     async def async_write(self, addr, data):
         await self._async_write_with(self.unit, addr, data)
 
-    async def async_read_unit(self, unit_id, addr, count):
+    async def async_read_unit(self, unit_id, addr, count, op=modbus_client.FUNC_READ_HOLDING):
         """Read from another unit id on the same connection."""
-        return await self._async_read_with(self.connection.for_unit(unit_id), addr, count,
-                                           modbus_client.FUNC_READ_HOLDING)
+        return await self._async_read_with(self.connection.for_unit(unit_id), addr, count, op)
 
     async def async_write_unit(self, unit_id, addr, data):
         """Write to another unit id on the same connection."""

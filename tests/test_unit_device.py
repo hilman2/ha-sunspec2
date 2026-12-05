@@ -118,6 +118,23 @@ async def test_raw_blocks_read_and_write_another_unit_on_the_same_connection(has
         await api.async_read_block(50000, 1, unit_id_offset=2)
 
 
+async def test_raw_blocks_read_input_registers_with_function_04(hass):
+    """Sungrow keeps its battery in input registers, a separate address space from the holding ones."""
+    unit = FakeUnit(register_image(FRONIUS))
+    unit.holding[13019] = 1
+    unit.input[13019] = 2
+    connection = FakeConnection({1: unit})
+    connection.for_unit(3).input[5630] = 7
+    api = _api(hass, connection)
+    await api.async_get_models()
+
+    assert await api.async_read_block(13019, 1) == b"\x00\x01"
+    assert await api.async_read_block(13019, 1, input_registers=True) == b"\x00\x02"
+    assert await api.async_read_block(5630, 1, unit_id_offset=2, input_registers=True) == (
+        b"\x00\x07"
+    )
+
+
 async def test_a_refused_connect_is_a_transport_error_and_leaves_no_link_behind(hass):
     connection = FakeConnection(refuse=True)
     api = _api(hass, connection)

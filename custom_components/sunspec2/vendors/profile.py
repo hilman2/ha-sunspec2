@@ -147,6 +147,10 @@ class RawField:
         length: Registers, for ``"string"``. Ignored otherwise.
         scale: What a decoded integer is multiplied by. SMA's fixed-point
             registers carry a value in 0.001 A or 0.01 V.
+        missing: The raw value, before scaling, that the device sends for
+            "no reading", where it is not SunSpec's. SunSpec marks a signed
+            register with its most negative value; Sungrow marks it with
+            its most positive one, 0x7FFF in an int16. None for SunSpec's.
     """
 
     name: str
@@ -154,6 +158,7 @@ class RawField:
     kind: str
     length: int = 1
     scale: float = 1.0
+    missing: int | None = None
 
 
 @dataclass(frozen=True)
@@ -176,6 +181,10 @@ class RawBlock:
         readable: False for a block of write-only setpoints that reads back
             nothing useful. It is never polled; its entities show what Home
             Assistant last wrote.
+        input_registers: True for a block in the input registers, read with
+            Modbus function 04. Sungrow keeps its measurements there.
+            False for the holding registers, function 03, which is where
+            SunSpec and every other vendor here keep theirs.
     """
 
     key: str
@@ -186,6 +195,7 @@ class RawBlock:
     gate: tuple[str, str] | None = None
     unit_id_offset: int = 0
     readable: bool = True
+    input_registers: bool = False
 
 
 @dataclass(frozen=True)
@@ -200,9 +210,11 @@ class RawDevice:
             whose own registers sit beside its models. Its identity fields
             then name points of common model 1.
         name: What follows the inverter's name in the device name.
-        manufacturer: Field of ``info_block`` with the manufacturer.
-        model: Field with the model.
-        serial: Field with the serial number.
+        manufacturer: Field of ``info_block`` with the manufacturer, or None
+            where the vendor reports none. Sungrow says nothing about the
+            battery behind its inverter.
+        model: Field with the model, or None likewise.
+        serial: Field with the serial number, or None likewise.
         version: Field with the firmware version, if any.
         requires: A block that has to answer for the device to exist at all.
             A SolarEdge battery slot has an identity block with strings even
@@ -217,9 +229,9 @@ class RawDevice:
     key: str
     info_block: str | None
     name: str
-    manufacturer: str
-    model: str
-    serial: str
+    manufacturer: str | None = None
+    model: str | None = None
+    serial: str | None = None
     version: str | None = None
     requires: str | None = None
     model_options: Mapping[int, str] | None = None

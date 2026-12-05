@@ -417,9 +417,9 @@ def raw_device_info(
             (DOMAIN, config_entry.entry_id, f"raw:{device.key}")  # type: ignore[arg-type]
         },
         name=f"{base} {device.name}" if base else device.name,
-        manufacturer=_text(identity.get(device.manufacturer)),
+        manufacturer=_text(_field(identity, device.manufacturer)),
         model=_device_model(device, identity),
-        serial_number=_serial(identity.get(device.serial)),
+        serial_number=_serial(_field(identity, device.serial)),
     )
     if device.version is not None:
         info["sw_version"] = _text(identity.get(device.version))
@@ -442,13 +442,18 @@ def _common_points(common: SunSpecModelWrapper | None, device: RawDevice) -> dic
     return points
 
 
+def _field(identity: Mapping[str, Any], name: str | None) -> Any:
+    """The identity field ``name``, or None for a field the vendor does not report."""
+    return identity.get(name) if name is not None else None
+
+
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
 def _device_model(device: RawDevice, identity: Mapping[str, Any]) -> str | None:
     """The model to show for ``device``, from a name field or a numbered type."""
-    value = identity.get(device.model)
+    value = _field(identity, device.model)
     if device.model_options is not None and isinstance(value, int):
         return device.model_options.get(value)
     return _text(value)
