@@ -16,7 +16,7 @@ the diagnostics download.
 
 1. Connect Home Assistant to the inverter's own **LAN port** if it has
    one. A WiNet-S dongle also works, but older dongle firmware does not
-   pass on all battery values. Update it if the battery stays missing.
+   pass on all battery values.
 2. Use port `502` and unit ID `1`.
 3. Give the inverter or the dongle a fixed IP address in your router.
 
@@ -38,6 +38,9 @@ inverter without one gets the inverter sensors and nothing else.
 
 ## Things to know
 
+- **Battery device missing, or no Power sensor?** Update the firmware
+  of the inverter and of the dongle. Older firmware lacks some of the
+  registers the integration reads.
 - **The battery device has no manufacturer or serial number.**
   Sungrow's registers do not say which battery is connected.
 - **A three-phase SH inverter may show up as "Inverter (Single

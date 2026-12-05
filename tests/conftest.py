@@ -126,6 +126,10 @@ class MockFileClientDevice(modbus_client.FileClientDevice):
         return self.write(addr, data)
 
     async def async_read_unit(self, unit_id, addr, count, op=FUNC_READ_HOLDING):
+        # ``unit_registers`` holds holding registers only. A profile that
+        # reads input registers on another unit needs them added here.
+        if op != FUNC_READ_HOLDING:
+            raise NotImplementedError("input registers of another unit are not mocked")
         return self.read_unit(unit_id, addr, count)
 
     async def async_write_unit(self, unit_id, addr, data):
