@@ -18,6 +18,7 @@ from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfReactiveEnergy
 from homeassistant.const import UnitOfReactivePower
 from homeassistant.core import HomeAssistant
+from homeassistant.core import State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
@@ -28,10 +29,12 @@ from custom_components.sunspec2.const import DOMAIN
 from custom_components.sunspec2.const import IMPLAUSIBLE_LOG_EVERY
 from custom_components.sunspec2.const import is_excluded_sensor_point
 from custom_components.sunspec2.const import measured_power_headroom
+from custom_components.sunspec2.entity import get_sunspec_unique_id
 from custom_components.sunspec2.point_names import POINT_NAMES
 from custom_components.sunspec2.point_names import point_name
 from custom_components.sunspec2.sensor import HA_META
 from custom_components.sunspec2.sensor import ICON_DC_AMPS
+from custom_components.sunspec2.sensor import STATE_OF_CHARGE_POINTS
 from custom_components.sunspec2.sensor import SunSpecEnergySensor
 from custom_components.sunspec2.sensor import SunSpecSensor
 from custom_components.sunspec2.sensor import _power_limit_in_native_unit
@@ -1063,6 +1066,82 @@ async def test_stored_energy_is_not_held_like_a_lifetime_counter(
 
     entry.runtime_data.data[713].getPoint("WHAvail").value = 18552
     assert avail.native_value == 18552
+
+
+def _state_of(hass: HomeAssistant, entry: ConfigEntry, model_id: int, key: str) -> State:
+    """The state Home Assistant holds for the sensor of one point of the first model."""
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, get_sunspec_unique_id(entry.entry_id, key, model_id, 0)
+    )
+    assert entity_id is not None
+    state = hass.states.get(entity_id)
+    assert state is not None
+    return state
+
+
+@pytest.mark.parametrize(
+    ("client_mock", "model_id", "key", "expected"),
+    [
+        ("sunspec_kostal_client_mock", 802, "SoC", "64"),
+        ("sunspec_storage_capacity_client_mock", 713, "SoC", "93"),
+        # Model 124 gives the unit as "% AhrRtg". The sensor had no unit
+        # at all until that spelling was mapped to percent.
+        ("sunspec_fronius_client_mock", 124, "ChaState", "55.0"),
+    ],
+)
+async def test_a_state_of_charge_is_a_battery_level(
+    hass: HomeAssistant, request, client_mock, model_id, key, expected
+) -> None:
+    """The Energy dashboard offers only a sensor of the battery class as state of charge (#204)."""
+    request.getfixturevalue(client_mock)
+    entry = await setup_mock_sunspec_config_entry(
+        hass, data={**MOCK_CONFIG, CONF_ENABLED_MODELS: [str(model_id)]}
+    )
+
+    state = _state_of(hass, entry, model_id, key)
+
+    assert state.state == expected
+    assert state.attributes["device_class"] == SensorDeviceClass.BATTERY
+    assert state.attributes["unit_of_measurement"] == PERCENTAGE
+    assert state.attributes["state_class"] == SensorStateClass.MEASUREMENT
+
+
+async def test_only_the_state_of_charge_of_a_battery_is_a_battery_level(
+    hass: HomeAssistant, sunspec_kostal_client_mock
+) -> None:
+    """The health of a battery is a percentage too, and not how full the battery is."""
+    entry = await setup_mock_sunspec_config_entry(
+        hass, data={**MOCK_CONFIG, CONF_ENABLED_MODELS: ["802"]}
+    )
+
+    health = _state_of(hass, entry, 802, "SoH")
+
+    assert health.attributes["unit_of_measurement"] == PERCENTAGE
+    assert "device_class" not in health.attributes
+
+
+def test_every_state_of_charge_point_is_a_percentage():
+    """Home Assistant accepts the battery class with percent and nothing else.
+
+    A model sync that brings a state of charge in another unit fails here.
+    """
+    not_percent = []
+    found = set()
+    for path in sorted(_DEFINITIONS.glob("model_*.json")):
+        definition = json.loads(path.read_text())
+        groups = [definition["group"]]
+        while groups:
+            group = groups.pop()
+            groups.extend(group.get("groups", []))
+            for point in group.get("points", []):
+                if point["name"] not in STATE_OF_CHARGE_POINTS:
+                    continue
+                found.add(point["name"])
+                if HA_META.get(point.get("units"), (None,))[0] != PERCENTAGE:
+                    not_percent.append((definition["id"], point["name"], point.get("units")))
+
+    assert not_percent == []
+    assert found == STATE_OF_CHARGE_POINTS
 
 
 async def test_an_enum_sensor_is_unknown_while_its_model_is_missing_from_a_cycle(
