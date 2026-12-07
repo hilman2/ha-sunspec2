@@ -105,16 +105,20 @@ def _pinned_ha(plugin_version: str) -> str:
 def _check_not_behind(plugin_version: str) -> None:
     """Raise RuntimeError when the plugin trails the newest final release by a month.
 
-    Only the month is compared, and only once that release has been on
-    PyPI for PLUGIN_GRACE, because Home Assistant can reach PyPI before
-    its plugin does.
+    Only the month is compared, and only once the first release of that
+    month has been on PyPI for PLUGIN_GRACE, because Home Assistant can
+    reach PyPI before its plugin does.
     """
-    newest_ha, uploaded = next((v, u) for v, u in _released(HA_INDEX) if not _is_beta(v))
+    finals = [(v, u) for v, u in _released(HA_INDEX) if not _is_beta(v)]
+    newest_ha = finals[0][0]
     plugin_key = _sort_key(plugin_version)
     ha_key = _sort_key(newest_ha)
     if plugin_key is None or ha_key is None:
         raise RuntimeError(f"cannot compare {plugin_version} with {newest_ha}")
-    waited = datetime.datetime.now(datetime.UTC) - uploaded
+    # Timed from the month's first release, so that a patch release does
+    # not start the grace period again while the plugin stays behind.
+    month_began = min(u for v, u in finals if (key := _sort_key(v)) and key[:2] == ha_key[:2])
+    waited = datetime.datetime.now(datetime.UTC) - month_began
     if plugin_key[:2] < ha_key[:2] and waited > PLUGIN_GRACE:
         raise RuntimeError(
             f"pytest-homeassistant stops at {plugin_version}, Home Assistant is at "
