@@ -28,6 +28,7 @@ package that stops does not go unnoticed the same way.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -45,6 +46,11 @@ HA_INDEX = "https://pypi.org/pypi/homeassistant/json"
 # before core began publishing it with 2026.11.
 _VERSION = re.compile(r"^(\d{4})\.(\d{1,2})\.(\d+)(?:b(\d+))?$")
 FIRST_PLUGIN_MONTH = (2026, 11)
+
+# How long a new month of Home Assistant may be on PyPI without its
+# plugin. 2026.11.0 waited about 19 hours for it, every release since
+# then seconds.
+PLUGIN_GRACE = datetime.timedelta(days=3)
 
 
 def _get(url: str) -> dict[str, object]:
@@ -66,17 +72,20 @@ def _sort_key(version: str) -> tuple[int, int, int, int, int] | None:
     return (int(year), int(month), int(patch), *stage)
 
 
-def _released(index_url: str) -> list[str]:
-    """Return the Home Assistant versions with files on PyPI, newest first."""
+def _released(index_url: str) -> list[tuple[str, datetime.datetime]]:
+    """Return the Home Assistant versions with files on PyPI, newest first.
+
+    Each comes with the time its first file was uploaded.
+    """
     releases = _get(index_url)["releases"]
     if not isinstance(releases, dict):
         raise RuntimeError(f"PyPI returned no release list for {index_url}")
     keyed = [
-        (key, version)
+        (key, version, datetime.datetime.fromisoformat(files[0]["upload_time_iso_8601"]))
         for version, files in releases.items()
         if files and (key := _sort_key(version)) is not None
     ]
-    return [version for _, version in sorted(keyed, reverse=True)]
+    return [(version, uploaded) for _, version, uploaded in sorted(keyed, reverse=True)]
 
 
 def _is_beta(version: str) -> bool:
@@ -96,15 +105,17 @@ def _pinned_ha(plugin_version: str) -> str:
 def _check_not_behind(plugin_version: str) -> None:
     """Raise RuntimeError when the plugin trails the newest final release by a month.
 
-    A patch release of Home Assistant can reach PyPI some time before
-    its plugin does, so only the month is compared.
+    Only the month is compared, and only once that release has been on
+    PyPI for PLUGIN_GRACE, because Home Assistant can reach PyPI before
+    its plugin does.
     """
-    newest_ha = next(v for v in _released(HA_INDEX) if not _is_beta(v))
+    newest_ha, uploaded = next((v, u) for v, u in _released(HA_INDEX) if not _is_beta(v))
     plugin_key = _sort_key(plugin_version)
     ha_key = _sort_key(newest_ha)
     if plugin_key is None or ha_key is None:
         raise RuntimeError(f"cannot compare {plugin_version} with {newest_ha}")
-    if plugin_key[:2] < ha_key[:2]:
+    waited = datetime.datetime.now(datetime.UTC) - uploaded
+    if plugin_key[:2] < ha_key[:2] and waited > PLUGIN_GRACE:
         raise RuntimeError(
             f"pytest-homeassistant stops at {plugin_version}, Home Assistant is at "
             f"{newest_ha}; the test plugin may have moved to another package"
@@ -120,7 +131,7 @@ def resolve(channel: str) -> tuple[str, str]:
     """
     candidates = [
         version
-        for version in _released(PLUGIN_INDEX)
+        for version, _ in _released(PLUGIN_INDEX)
         if (key := _sort_key(version)) is not None and key[:2] >= FIRST_PLUGIN_MONTH
     ]
     if channel == "stable":
