@@ -20,7 +20,7 @@ from modbus_connection import ModbusExceptionError
 from modbus_connection import ModbusSerialParams
 from modbus_connection import ModbusTcpParams
 from modbus_connection import ModbusTimeoutError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sunspec2.api import SunSpecApiClient
 from custom_components.sunspec2.config_flow import SunSpecFlowHandler
@@ -298,8 +298,9 @@ async def test_other_link_settings_on_the_same_serial_port_are_refused(hass):
         hass, ModbusSerialParams(device=port, baudrate=19200, parity="E"), _entry(hass)
     )
 
-    with pytest.raises(HomeAssistantError, match="already in use"):
+    with pytest.raises(HomeAssistantError) as refused:
         other.for_unit(2)
+    assert refused.value.translation_key == "device_in_use"
 
 
 async def test_without_an_entry_close_lets_go_of_the_holds(hass):

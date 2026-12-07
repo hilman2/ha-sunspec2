@@ -7,7 +7,7 @@ import logging
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import entity_sources
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sunspec2.const import DOMAIN
 from custom_components.sunspec2.migration import CJNE_DOMAIN

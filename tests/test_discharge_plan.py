@@ -20,8 +20,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
-from pytest_homeassistant_custom_component.common import mock_restore_cache
+from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import mock_restore_cache
 
 from custom_components.sunspec2.battery_plan import BatteryPlanCapacityNumber
 from custom_components.sunspec2.battery_plan import BatteryPlanDirection

@@ -73,10 +73,8 @@ inverters, meters, batteries). Standalone brownfield rewrite of
 
 ## Test suite
 
-Pytest runs in Docker, the only environment that reproduces the gate:
-CI installs with pip in two steps (`pytest<9` is forced after
-`pytest-homeassistant-custom-component` pulls 9.0.x), and `uv` cannot
-express that, it calls the requirement unsatisfiable and stops.
+Pytest runs in Docker. The image installs what the CI job installs,
+with the same Home Assistant, resolved the same way.
 
 ```bash
 # Full suite, about 100 seconds sequential and 30 in parallel (was 3.5
@@ -108,11 +106,18 @@ in 2026.9.
 
 **The Home Assistant version is nowhere written down.** Image and
 workflows both call `.github/scripts/resolve_ha_versions.py`, which
-asks PyPI for the newest `pytest-homeassistant-custom-component` that
-pins a final HA release. Any static constraint here is a choice of test
-target that goes stale on its own, and did: the gate spent six months
-on HA 2026.2.3. Docker caches the resolve layer, so a local rebuild
-that should pick up a newer HA needs `--no-cache`.
+asks PyPI for the newest final release of `pytest-homeassistant`, the
+test plugin Home Assistant publishes with every release under the same
+version number. Any static constraint here is a choice of test target
+that goes stale on its own, and did twice: the gate spent six months on
+HA 2026.2.3, and six weeks on 2026.10.4 when the community plugin
+`pytest-homeassistant-custom-component` stopped and its successor went
+unnoticed. The script now fails when the plugin trails Home Assistant
+by a month. Docker caches the resolve layer, so a local rebuild that
+should pick up a newer HA needs `--no-cache`.
+
+`pyproject.toml` disables the pytest plugin of `respx`. Without that
+the run stops before collection; the reason is at the setting.
 
 `.github/workflows/ha-beta.yml` runs the same suite against the next HA
 beta every Monday, opens an issue labelled `ha-beta` when it fails, and

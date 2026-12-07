@@ -562,7 +562,7 @@ async def test_restored_energy_baseline_brings_its_age(
 
     from homeassistant.core import State
     from homeassistant.util import dt as dt_util
-    from pytest_homeassistant_custom_component.common import mock_restore_cache_with_extra_data
+    from pytest_homeassistant.common import mock_restore_cache_with_extra_data
 
     from custom_components.sunspec2.sensor import SunSpecEnergySensor
 

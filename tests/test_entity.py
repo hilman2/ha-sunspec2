@@ -106,11 +106,12 @@ def test_the_device_name_is_the_prefix_or_model_string_and_the_sunspec_model(
 
     info = device_info_for(entry, _common(model_string), INVERTER_GROUP, prefix, 103)
 
-    assert info["name"] == name
-    assert info["model"] == model_string
-    assert info["model_id"] == "SunSpec 103"
-    assert info["manufacturer"] == "SunSpecTest"
+    assert info.name == name
+    assert info.model == model_string
+    assert info.model_id == "SunSpec 103"
+    assert info.manufacturer == "SunSpecTest"
     # One device per SunSpec model: the registry of every installation holds this triple.
-    assert [tuple(identifier) for identifier in info["identifiers"]] == [
+    assert isinstance(info.identifiers, set)
+    assert [tuple(identifier) for identifier in info.identifiers] == [
         (DOMAIN, TEST_CONFIG_ENTRY_ID, "inverter_three_phase")
     ]

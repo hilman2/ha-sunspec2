@@ -9,7 +9,7 @@ from homeassistant.components.sensor import SensorStateClass
 from homeassistant.core import State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import mock_restore_cache_with_extra_data
+from pytest_homeassistant.common import mock_restore_cache_with_extra_data
 
 from custom_components.sunspec2.api import SunSpecApiClient
 from custom_components.sunspec2.entity import get_sunspec_unique_id

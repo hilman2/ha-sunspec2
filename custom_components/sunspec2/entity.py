@@ -149,7 +149,14 @@ def device_info_for(
         device_name = f"{base} {suffix}"
     else:
         device_name = base or suffix
-    info = DeviceInfo(
+    # Every field goes into the constructor. Home Assistant 2026.12 made
+    # DeviceInfo a dataclass and reports setting a field as an item,
+    # ``info["model_id"] = ...``, as deprecated, to be removed in 2027.12.
+    # The constructor works the same on the TypedDict of 2026.10, the
+    # oldest release hacs.json allows. A field given as None instead of
+    # left out stores the same None, because every entity of a device
+    # describes it the same way.
+    return DeviceInfo(
         # HA types identifiers as set[tuple[str, str]] and this is a
         # three-tuple: with one device per SunSpec model the entry id
         # alone does not identify a device, and the registry stores
@@ -164,10 +171,8 @@ def device_info_for(
         model=md,
         sw_version=device_data.getValue("Vr"),
         manufacturer=device_data.getValue("Mn"),
+        # The device page renders model_id as "<Md> (SunSpec <id>) by
+        # <manufacturer>", and the id matches the "(<id>)" suffix in the
+        # options flow's model multi-select.
+        model_id=f"SunSpec {model_id}" if model_id is not None else None,
     )
-    # The device page renders model_id as "<Md> (SunSpec <id>) by
-    # <manufacturer>", and the id matches the "(<id>)" suffix in the
-    # options flow's model multi-select.
-    if model_id is not None:
-        info["model_id"] = f"SunSpec {model_id}"
-    return info

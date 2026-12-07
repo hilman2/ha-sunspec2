@@ -29,7 +29,6 @@ from .sma_registers import smart_energy_registers
 from .solaredge_registers import home_hub_registers
 from .sungrow_registers import sh_battery_registers
 
-pytest_plugins = "pytest_homeassistant_custom_component"
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 

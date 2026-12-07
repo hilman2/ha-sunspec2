@@ -1,10 +1,9 @@
 # Test image. Mirrors the pytest job in .github/workflows/ci.yml, so a
 # green run here means a green gate.
 #
-# The dependency set is deliberately duplicated from the workflow rather
-# than shared through a requirements file: the two-step pip install below
-# is the point, and a requirements file cannot express "resolve with
-# pytest 9, then downgrade". Change one, change the other.
+# The dependency set is duplicated from the workflow rather than shared
+# through a requirements file, because the versions are resolved at build
+# time. Change one, change the other.
 FROM python:3.14-slim
 
 # Home Assistant needs a compiler for a couple of wheels that have no
@@ -32,12 +31,8 @@ ARG HA_CHANNEL=stable
 COPY .github/scripts/resolve_ha_versions.py /tmp/resolve_ha_versions.py
 COPY .github/scripts/ha_requirements.py /tmp/ha_requirements.py
 
-# Same two steps as the workflow, same reasons:
-#
-#   1) pytest-haX pins pytest==9.0.x in its metadata, but 9.x changed the
-#      async-fixture handler in a way that breaks the plugin at runtime.
-#      Resolve it with its full dep set first ...
-#   2) ... then downgrade pytest, which uninstalls 9.x and installs 8.x.
+# Same install as the workflow, same reasons. pytest-homeassistant is Home
+# Assistant's own test plugin and pins pytest and the rest exactly.
 #
 # voluptuous-serialize is imported directly by tests/test_config_flow.py.
 # The last two are the runtime requirements of manifest.json:
@@ -50,19 +45,19 @@ COPY .github/scripts/ha_requirements.py /tmp/ha_requirements.py
 # installs an integration's requirements only when it loads it.
 RUN python /tmp/resolve_ha_versions.py --channel "${HA_CHANNEL}" > /tmp/versions \
     && HA=$(sed -n 's/^ha=//p' /tmp/versions) \
-    && PHCC=$(sed -n 's/^phcc=//p' /tmp/versions) \
-    && echo "Testing against homeassistant ${HA} via pytest-haX ${PHCC}" \
+    && PLUGIN=$(sed -n 's/^plugin=//p' /tmp/versions) \
+    && echo "Testing against homeassistant ${HA} via pytest-homeassistant ${PLUGIN}" \
     && pip install --no-cache-dir --user \
         "homeassistant==${HA}" \
-        "pytest-homeassistant-custom-component==${PHCC}" \
+        "pytest-homeassistant==${PLUGIN}" \
+        pytest-cov \
         pytest-mock \
         pytest-timeout \
         pytest-xdist \
         voluptuous-serialize \
         "modbus-connection[tmodbus]>=4.12.0,<5" \
         "tmodbus>=0.6.2" \
-    && python /tmp/ha_requirements.py modbus | xargs -d '\n' pip install --no-cache-dir --user \
-    && pip install --no-cache-dir --user "pytest<9"
+    && python /tmp/ha_requirements.py modbus | xargs -d '\n' pip install --no-cache-dir --user
 
 WORKDIR /src
 

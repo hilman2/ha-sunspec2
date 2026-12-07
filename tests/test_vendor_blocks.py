@@ -14,8 +14,8 @@ import pytest
 from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
-from pytest_homeassistant_custom_component.common import mock_restore_cache
+from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import mock_restore_cache
 
 from custom_components.sunspec2.api import SunSpecApiClient
 from custom_components.sunspec2.const import CONF_ENABLED_MODELS
