@@ -166,6 +166,7 @@ HA_META: dict[str, tuple[str | None, str, SensorDeviceClass | None]] = {
     "% VArAval": (PERCENTAGE, ICON_DEFAULT, None),
     "VNomPct": (PERCENTAGE, ICON_DEFAULT, None),
     "%WHRtg": (PERCENTAGE, ICON_DEFAULT, None),
+    "% AhrRtg": (PERCENTAGE, ICON_DEFAULT, None),
     # Power factor is dimensionless in SunSpec (cosine of the phase
     # angle, -1..1). HA's POWER_FACTOR device class accepts exactly no
     # unit or percent, and the value is not a percentage.
@@ -194,6 +195,17 @@ HA_META: dict[str, tuple[str | None, str, SensorDeviceClass | None]] = {
 #: with the state of charge. A lifetime guard would hold every discharge
 #: back as a counter running backwards (#120).
 STORED_ENERGY_POINTS: frozenset[str] = frozenset({"WHAvail"})
+
+#: Points that say how full a battery, one of its strings or one of its
+#: modules is, in percent. Their sensors get Home Assistant's battery
+#: class, because Home Assistant asks for it where it wants a battery
+#: level: the Energy dashboard offers no other sensor as the state of
+#: charge of a battery (#204). ``ChaState`` is the state of charge in the
+#: storage model 124, the other three are points of the DER storage model
+#: 713 and of the battery models 802 to 807. Health (``SoH``) and the
+#: nameplate limits (``SoCMax``, ``SoCMin``) are percentages as well and
+#: stay out of this set, because they do not say how full the battery is.
+STATE_OF_CHARGE_POINTS: frozenset[str] = frozenset({"SoC", "ChaState", "StrSoC", "ModSoC"})
 
 
 async def async_setup_entry(
@@ -354,8 +366,11 @@ class SunSpecSensor(SunSpecEntity, SensorEntity):
         self.unit = ha_meta[0]
         self.use_icon = ha_meta[1]
         self.use_device_class = ha_meta[2]
-        if self.key.split(":")[-1] in STORED_ENERGY_POINTS:
+        point = self.key.split(":")[-1]
+        if point in STORED_ENERGY_POINTS:
             self.use_device_class = SensorDeviceClass.ENERGY_STORAGE
+        elif point in STATE_OF_CHARGE_POINTS:
+            self.use_device_class = SensorDeviceClass.BATTERY
         self._options: list[str] = []
         # lastKnown is the last accepted reading of an energy sensor:
         # the value reported for a read of 0 or None, and the baseline
