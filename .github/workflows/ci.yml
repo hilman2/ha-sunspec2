@@ -60,13 +60,13 @@ jobs:
           # be the same set: mypy reads Home Assistant's and pytest's own
           # type information, and warn_unused_ignores turns a missing
           # package into a different verdict rather than a skipped check.
-          # See the two-step install in the pytest job for why pytest is
-          # pinned separately, and the resolve step for why both versions
+          # See the resolve step in the pytest job for why the versions
           # come from PyPI at run time.
           pip install \
             mypy \
             "homeassistant==${{ steps.ha.outputs.ha }}" \
-            "pytest-homeassistant-custom-component==${{ steps.ha.outputs.phcc }}" \
+            "pytest-homeassistant==${{ steps.ha.outputs.plugin }}" \
+            pytest-cov \
             pytest-mock \
             voluptuous-serialize \
             "modbus-connection[tmodbus]>=4.12.0,<5" \
@@ -76,7 +76,6 @@ jobs:
           # Assistant installs those requirements only when it loads the
           # integration, which the tests never do.
           python .github/scripts/ha_requirements.py modbus | xargs -d '\n' pip install
-          pip install "pytest<9"
       - name: Run mypy
         # Paths, strictness and per-module exceptions all live in
         # [tool.mypy] in pyproject.toml.
@@ -109,9 +108,9 @@ jobs:
       - name: Resolve Home Assistant version
         id: ha
         # Both versions come from PyPI at run time rather than from a
-        # constraint in this file. pytest-haX pins one exact HA version
-        # and its newest release always tracks the next HA beta, so any
-        # static constraint here is a choice of test target that goes
+        # constraint in this file. The test plugin pins one exact HA
+        # version and is released with every HA beta, so any static
+        # constraint here is a choice of test target that goes
         # stale on its own. It did: the gate spent six months on HA
         # 2026.2.3 because a pinned Python 3.13 quietly capped it.
         # The script says what it picks and why.
@@ -119,18 +118,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          # Two-step install to navigate a metadata conflict:
-          #
-          #   1) pytest-haX has a hard pin pytest==9.0.x in its METADATA,
-          #      but pytest 9.x changed the async-fixture handler in a way
-          #      that breaks the plugin at runtime. So we let pip resolve
-          #      pytest-haX with its full dep set (pulling pytest 9
-          #      transiently) ...
-          #
-          #   2) ... and then explicitly downgrade pytest to <9 in a
-          #      separate pip call, which silently uninstalls 9.x and
-          #      installs 8.x. pytest-haX uses very little of pytest's
-          #      internals and runs fine on 8.x despite its strict pin.
+          # pytest-homeassistant is Home Assistant's own test plugin and
+          # pins pytest and its other test dependencies exactly.
+          # pytest-cov came with the community plugin it replaces and is
+          # named here since.
           #
           # voluptuous-serialize is imported directly by
           # tests/test_config_flow.py. It arrived as an HA dependency
@@ -144,7 +135,8 @@ jobs:
           # comes from PyPI for the integration itself.
           pip install \
             "homeassistant==${{ steps.ha.outputs.ha }}" \
-            "pytest-homeassistant-custom-component==${{ steps.ha.outputs.phcc }}" \
+            "pytest-homeassistant==${{ steps.ha.outputs.plugin }}" \
+            pytest-cov \
             pytest-mock \
             voluptuous-serialize \
             "modbus-connection[tmodbus]>=4.12.0,<5" \
@@ -154,7 +146,6 @@ jobs:
           # Assistant installs those requirements only when it loads the
           # integration, which the tests never do.
           python .github/scripts/ha_requirements.py modbus | xargs -d '\n' pip install
-          pip install "pytest<9"
       - name: Run tests
         # One worker per core; pytest-xdist comes with the HA test plugin.
         # --cov measures coverage and fails the job below the threshold

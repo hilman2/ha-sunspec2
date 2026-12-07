@@ -10,7 +10,7 @@ import pytest
 from modbus_connection import ModbusSerialParams
 from modbus_connection import ModbusTcpParams
 from modbus_connection import ModbusTimeoutError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 import custom_components.sunspec2.pysunspec2.mb as mb
 from custom_components.sunspec2.api import SunSpecApiClient

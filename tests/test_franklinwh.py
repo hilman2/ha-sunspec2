@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from modbus_connection import IllegalDataAddressError
 from modbus_connection import IllegalDataValueError
 from modbus_connection import ModbusTimeoutError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sunspec2.api import SunSpecApiClient
 from custom_components.sunspec2.const import CONF_ENABLED_MODELS

@@ -11,7 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.sunspec2.const import DOMAIN
 from custom_components.sunspec2.entity import get_sunspec_unique_id
@@ -320,7 +320,21 @@ async def test_the_inverter_device_gets_grid_status_and_the_vendor_code(
     assert sensors[_uid(entry, "power_control", "rrcr_state")].native_value == 0
     # On the inverter's own device, not on a battery.
     grid = sensors[_uid(entry, "grid_status", "grid_status")]
-    assert (DOMAIN, entry.entry_id, "inverter_three_phase") in grid.device_info["identifiers"]
+    assert (DOMAIN, entry.entry_id, "inverter_three_phase") in grid.device_info.identifiers
+
+
+async def test_setup_uses_nothing_home_assistant_has_deprecated(
+    hass, sunspec_solaredge_client_mock, caplog
+):
+    """Home Assistant logs a deprecated call long before it stops working.
+
+    The Home Hub has both kinds of device, the SunSpec models and a
+    battery from SolarEdge's own registers with a firmware version, so
+    both builders of the device info run.
+    """
+    await _entry(hass)
+
+    assert "Detected that custom integration 'sunspec2'" not in caplog.text
 
 
 async def test_a_phantom_and_an_absent_slot_get_no_sensors(hass, sunspec_solaredge_client_mock):

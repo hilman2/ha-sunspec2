@@ -408,7 +408,8 @@ def raw_device_info(
     else:
         identity = coordinator.raw_blocks.get(device.info_block, {})
     base = prefix or (_text(common.getValue("Md")) if common is not None else None)
-    info = DeviceInfo(
+    # All fields in the constructor, see ``device_info_for`` in entity.py.
+    return DeviceInfo(
         # The identifiers have three elements, like those of every
         # device of this integration (see ``device_info_for`` in
         # entity.py). They are in the device registry of existing
@@ -420,10 +421,8 @@ def raw_device_info(
         manufacturer=_text(_field(identity, device.manufacturer)),
         model=_device_model(device, identity),
         serial_number=_serial(_field(identity, device.serial)),
+        sw_version=_text(identity.get(device.version)) if device.version is not None else None,
     )
-    if device.version is not None:
-        info["sw_version"] = _text(identity.get(device.version))
-    return info
 
 
 def _common_points(common: SunSpecModelWrapper | None, device: RawDevice) -> dict[str, Any]:

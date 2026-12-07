@@ -72,6 +72,12 @@ combine-as-imports = false
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+# Importing homeassistant makes httpx an alias of httpx2, and that fails
+# once httpx is imported. respx, a dependency of the HA test plugin, has a
+# pytest plugin of its own that imports httpx before the HA plugin loads,
+# so the run stops before collection. No test here mocks HTTP. Found in
+# christianvaes/homeassistant-apsystems_modbus, which hit it first.
+addopts = "-p no:respx"
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
@@ -131,7 +137,7 @@ exclude = [
 # The HA test plugin ships no type information. Without this, every import
 # from it is an error before mypy looks at a single line of ours.
 [[tool.mypy.overrides]]
-module = "pytest_homeassistant_custom_component.*"
+module = "pytest_homeassistant.*"
 ignore_missing_imports = true
 
 # Whatever our code imports from the embedded pysunspec2 is Any, exactly as

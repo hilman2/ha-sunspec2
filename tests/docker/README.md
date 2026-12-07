@@ -72,14 +72,13 @@ docker compose -f tests/docker/compose.yml build tests
 ```
 
 The dependency set lives in the `Dockerfile` and mirrors the pytest job
-in `.github/workflows/ci.yml`. Change one, change the other. The comment
-at the install step says why it is two steps.
+in `.github/workflows/ci.yml`. Change one, change the other.
 
 The Home Assistant version is not written down anywhere. Both the image
 and the workflows resolve it from PyPI through
-`.github/scripts/resolve_ha_versions.py`, which picks the newest
-`pytest-homeassistant-custom-component` that pins a final HA release,
-or a beta one with `--channel beta`. Docker caches that layer, so
+`.github/scripts/resolve_ha_versions.py`, which picks the newest final
+release of `pytest-homeassistant`, Home Assistant's own test plugin,
+or the newest beta with `--channel beta`. Docker caches that layer, so
 picking up a Home Assistant released since your last build needs:
 
 ```bash

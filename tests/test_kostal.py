@@ -7,7 +7,7 @@ the register images in tests/kostal_registers.py.
 from typing import cast
 
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.sunspec2.const import CONF_ENABLED_MODELS
 from custom_components.sunspec2.const import DOMAIN
@@ -193,7 +193,7 @@ async def test_the_house_consumption_split_lands_on_the_inverter(hass, sunspec_k
     assert sensors[_uid(entry, "inverter", "power_limit_evu")].native_value == 70.0
 
     pv = sensors[_uid(entry, "inverter", "home_consumption_pv")]
-    assert (DOMAIN, entry.entry_id, "inverter_three_phase") in pv.device_info["identifiers"]
+    assert (DOMAIN, entry.entry_id, "inverter_three_phase") in pv.device_info.identifiers
 
 
 async def test_the_battery_is_a_device_named_after_its_type(hass, sunspec_kostal_client_mock):
