@@ -15,6 +15,7 @@ modules hold the knowledge and its sources.
 from __future__ import annotations
 
 from .apsystems import APSYSTEMS
+from .apsystems import OPENAPS
 from .franklinwh import FRANKLINWH
 from .fronius import FRONIUS
 from .fronius_datamanager import FRONIUS_DATAMANAGER
@@ -36,6 +37,7 @@ PROFILES: tuple[VendorProfile, ...] = (
     SOLAREDGE,
     SMA,
     KOSTAL,
+    OPENAPS,
     APSYSTEMS,
     SAJ,
     FRANKLINWH,

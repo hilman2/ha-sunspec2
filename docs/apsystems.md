@@ -173,6 +173,21 @@ an observation:
   power, add up the **DC power input** sensors. This is one report and
   was not solved when we read it.
 
+## OpenAPS firmware
+
+The alternative [OpenAPS firmware](https://github.com/bolkedebruin/openaps)
+reports the SunSpec point `WH` as a lifetime counter, as the standard
+defines it, rather than a daily counter (issue #207).
+
+When the firmware version in common model 1 starts with `OpenAPS`,
+the integration exposes **Lifetime energy produced** directly.
+The daily energy handling described below applies to stock firmware.
+
+After upgrading, check the Energy dashboard and select the corrected
+lifetime sensor instead of the obsolete counted sensor. The original
+WH entity keeps its unique ID. If it previously recorded daily values,
+check its statistics for an unexpected jump.
+
 ## Energy produced today
 
 **Energy produced today** is the yield of the current day. It is not a
