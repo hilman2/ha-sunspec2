@@ -92,6 +92,7 @@ three-phase inverter only the voltage of phase A is looked at.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from .profile import ModelRelabel
@@ -205,4 +206,14 @@ APSYSTEMS = VendorProfile(
     zero_off_grid_points=frozenset((model, "W") for model in INVERTER_MODELS),
     request_timeout=REQUEST_TIMEOUT,
     collection_round_seconds=COLLECTION_ROUND_SECONDS,
+)
+
+
+# OpenAPS follows the SunSpec definition of WH as a lifetime counter (#207).
+# Keep the APsystems profile settings except for daily energy counting.
+OPENAPS = replace(
+    APSYSTEMS,
+    slug="openaps",
+    identifies=lambda model, option, version: (version or "").strip().lower().startswith("openaps"),
+    daily_energy_points=frozenset(),
 )

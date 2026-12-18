@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.sunspec2.api import SunSpecApiClient
 from custom_components.sunspec2.entity import get_sunspec_unique_id
 from custom_components.sunspec2.lifetime_energy import CountedDailyEnergySensor
+from custom_components.sunspec2.lifetime_energy import CountedLifetimeEnergySensor
 from custom_components.sunspec2.sensor import SunSpecEnergySensor
 from custom_components.sunspec2.sensor import SunSpecSensor
 from custom_components.sunspec2.vendor_blocks import RawBlockSensor
@@ -24,6 +25,37 @@ from .test_number import _live_entities
 def test_apsystems_is_matched_by_its_manufacturer_name():
     assert profile_for("APsystems") is APSYSTEMS
     assert profile_for("Fronius") is not APSYSTEMS
+
+
+@pytest.mark.parametrize(
+    "version",
+    ["OpenAPS dev", "OpenAPS v1.1.31", "  openaps dev  "],
+)
+def test_openaps_uses_a_lifetime_energy_counter(version):
+    profile = profile_for("APsystems", version=version)
+    assert profile is not None
+    assert profile.slug == "openaps"
+    assert profile.daily_energy_points == frozenset()
+
+
+@pytest.mark.parametrize("version", ["1.3.24", "ECU_R_1.3.23", ""])
+def test_stock_apsystems_keeps_its_daily_energy_counter(version):
+    profile = profile_for("APsystems", version=version)
+    assert profile is APSYSTEMS
+    assert profile.daily_energy_points == frozenset({"WH"})
+
+
+async def test_openaps_creates_a_lifetime_energy_sensor(hass, sunspec_apsystems_client_mock):
+    sunspec_apsystems_client_mock.models[1][0].points["Vr"].value = "OpenAPS dev"
+    entry = await _entry(hass)
+    component = hass.data["entity_components"]["sensor"]
+
+    wh = next(e for e in component.entities if isinstance(e, SunSpecSensor) and e.key == "WH")
+    assert isinstance(wh, SunSpecEnergySensor)
+    assert wh.state_class == SensorStateClass.TOTAL_INCREASING
+    assert wh.native_value == 100000
+    assert wh.unique_id == get_sunspec_unique_id(entry.entry_id, "WH", 103, 0)
+    assert not any(isinstance(e, CountedLifetimeEnergySensor) for e in component.entities)
 
 
 def test_the_dc_block_sits_where_the_allocation_table_puts_the_floats():
