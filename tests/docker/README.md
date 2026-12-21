@@ -47,14 +47,14 @@ docker compose -f tests/docker/compose.yml run --rm tests-verbose
 Every test has a 60 second timeout. A hanging test fails and names
 itself rather than taking the run down with it.
 
-## Against the next Home Assistant
+## Reproduce a weekly HA beta run
 
-`tests-beta` runs the same suite against the current HA beta, which is
-what the weekly `HA beta` workflow does. Use it to reproduce an issue
-that workflow opened:
+`tests-beta` uses the newest Home Assistant release, including betas.
+Between betas the weekly `HA beta` workflow can test the same version
+as stable CI. Rebuild the image to pick up the latest release.
 
 ```bash
-docker compose -f tests/docker/compose.yml build tests-beta
+docker compose -f tests/docker/compose.yml build --no-cache tests-beta
 ```
 
 ```bash
@@ -78,8 +78,8 @@ The Home Assistant version is not written down anywhere. Both the image
 and the workflows resolve it from PyPI through
 `.github/scripts/resolve_ha_versions.py`, which picks the newest final
 release of `pytest-homeassistant`, Home Assistant's own test plugin,
-or the newest beta with `--channel beta`. Docker caches that layer, so
-picking up a Home Assistant released since your last build needs:
+or the newest release including betas with `--channel beta`. Docker
+caches that layer. To pick up a newer release, rebuild without the cache.
 
 ```bash
 docker compose -f tests/docker/compose.yml build --no-cache tests

@@ -2,9 +2,8 @@
 #
 # The CI gate tests against stable, because a broken upstream beta must
 # not turn somebody's pull request red. This workflow runs the same suite
-# against the beta once a week and reports on an issue of its own. HA
-# betas run for roughly two weeks, so a weekly run sees every one of them
-# before it ships.
+# against the newest release once a week, including betas. Between
+# betas the weekly run can pick the same release as the CI gate.
 #
 # Deliberately not a required check. It never blocks a merge.
 name: HA beta
@@ -24,7 +23,7 @@ env:
 
 jobs:
   beta:
-    name: pytest against the HA beta
+    name: pytest against the latest HA release (including betas)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -49,11 +48,9 @@ jobs:
             voluptuous-serialize \
             "modbus-connection[tmodbus]>=4.12.0,<5" \
             "tmodbus>=0.6.2"
-          # The core modbus integration's own pins (pymodbus among them):
-          # this integration depends on it for its connections, and Home
-          # Assistant installs those requirements only when it loads the
-          # integration, which the tests never do.
-          python .github/scripts/ha_requirements.py modbus | xargs -d '\n' pip install
+          # SunSpec uses core Modbus and pytest-homeassistant mocks Bluetooth.
+          python .github/scripts/ha_requirements.py modbus bluetooth > "$RUNNER_TEMP/ha-requirements.txt"
+          pip install -r "$RUNNER_TEMP/ha-requirements.txt"
 
       - name: Run tests
         id: tests
@@ -74,22 +71,16 @@ jobs:
         run: |
           gh label create "$ISSUE_LABEL" \
             --color FBCA04 \
-            --description "Tests against the next Home Assistant beta" \
+            --description "Weekly tests against the latest Home Assistant release, including betas" \
             2>/dev/null || true
 
+          title="Tests fail against Home Assistant $HA_VERSION"
           body=$(cat <<EOF
-          The test suite fails against Home Assistant \`$HA_VERSION\`, which
-          is the current beta. Stable is unaffected, the CI gate is green.
+          The [weekly test run]($RUN_URL) failed with Home Assistant
+          \`$HA_VERSION\` and \`pytest-homeassistant==$PLUGIN_VERSION\`.
 
-          Run: $RUN_URL
-          Resolved by \`pytest-homeassistant==$PLUGIN_VERSION\`.
-
-          A Home Assistant beta runs for about two weeks. Fixing this
-          before it goes stable is what keeps the release from breaking
-          for users on day one.
-
-          This issue is updated by the weekly \`HA beta\` workflow and
-          closes itself once the run is green again.
+          The \`HA beta\` workflow tests the latest release, including betas.
+          It closes this issue when the tests pass again.
           EOF
           )
 
@@ -99,18 +90,13 @@ jobs:
           if [ -n "$number" ]; then
             # Updated rather than commented on: a weekly comment on a
             # months-old beta issue is noise, the current state is not.
-            gh issue edit "$number" \
-              --title "Tests fail against Home Assistant $HA_VERSION (beta)" \
-              --body "$body"
+            gh issue edit "$number" --title "$title" --body "$body"
             echo "updated issue #$number"
           else
-            gh issue create \
-              --title "Tests fail against Home Assistant $HA_VERSION (beta)" \
-              --label "$ISSUE_LABEL" \
-              --body "$body"
+            gh issue create --title "$title" --label "$ISSUE_LABEL" --body "$body"
           fi
 
-      - name: Close the issue if the beta is green again
+      - name: Close the issue when the tests pass again
         if: steps.tests.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}

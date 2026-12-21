@@ -97,10 +97,10 @@ change, and why the source is mounted read-only under a non-root user.
 
 The dependency set is in `tests/docker/Dockerfile` and mirrors the
 pytest job in `.github/workflows/ci.yml`. **Change one, change the
-other.** The core `modbus` integration is a manifest dependency, and
-the tests never let Home Assistant install its requirements, so
-`.github/scripts/ha_requirements.py modbus` reads them (pymodbus among
-them) from the installed Home Assistant's own manifest. `voluptuous-serialize` is named explicitly there because
+other.** `.github/scripts/ha_requirements.py modbus bluetooth` reads
+the pins from the installed Home Assistant's manifests. SunSpec needs
+Modbus for its connections and `pytest-homeassistant` mocks Bluetooth
+adapters for every test. `voluptuous-serialize` is named explicitly because
 `tests/test_config_flow.py` imports it and HA stopped depending on it
 in 2026.9.
 
@@ -119,9 +119,10 @@ should pick up a newer HA needs `--no-cache`.
 `pyproject.toml` disables the pytest plugin of `respx`. Without that
 the run stops before collection; the reason is at the setting.
 
-`.github/workflows/ha-beta.yml` runs the same suite against the next HA
-beta every Monday, opens an issue labelled `ha-beta` when it fails, and
-closes it when the run goes green again. It is not a required check.
+`.github/workflows/ha-beta.yml` runs the same suite every Monday against
+the latest HA release, including betas. It opens an issue labelled
+`ha-beta` when it fails and closes it when the run goes green again.
+It is not a required check.
 Reproduce it locally with the `tests-beta` compose service.
 
 `.github/workflows/models-sync.yml` fetches `sunspec/models` on the 1st
