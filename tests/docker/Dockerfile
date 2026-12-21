@@ -40,9 +40,8 @@ COPY .github/scripts/ha_requirements.py /tmp/ha_requirements.py
 # Assistant ignores a package's extras when it checks what is installed
 # (home-assistant-libs/modbus-connection#182).
 #
-# Then the core modbus integration's own pins, pymodbus among them: the
-# manifest depends on it for the shared connection, and Home Assistant
-# installs an integration's requirements only when it loads it.
+# SunSpec uses core Modbus and pytest-homeassistant mocks Bluetooth.
+# Both need the versions from the installed Home Assistant's manifests.
 RUN python /tmp/resolve_ha_versions.py --channel "${HA_CHANNEL}" > /tmp/versions \
     && HA=$(sed -n 's/^ha=//p' /tmp/versions) \
     && PLUGIN=$(sed -n 's/^plugin=//p' /tmp/versions) \
@@ -57,7 +56,8 @@ RUN python /tmp/resolve_ha_versions.py --channel "${HA_CHANNEL}" > /tmp/versions
         voluptuous-serialize \
         "modbus-connection[tmodbus]>=4.12.0,<5" \
         "tmodbus>=0.6.2" \
-    && python /tmp/ha_requirements.py modbus | xargs -d '\n' pip install --no-cache-dir --user
+    && python /tmp/ha_requirements.py modbus bluetooth > /tmp/ha-requirements.txt \
+    && pip install --no-cache-dir --user -r /tmp/ha-requirements.txt
 
 WORKDIR /src
 

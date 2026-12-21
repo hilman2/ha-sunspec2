@@ -71,11 +71,9 @@ jobs:
             voluptuous-serialize \
             "modbus-connection[tmodbus]>=4.12.0,<5" \
             "tmodbus>=0.6.2"
-          # The core modbus integration's own pins (pymodbus among them):
-          # this integration depends on it for its connections, and Home
-          # Assistant installs those requirements only when it loads the
-          # integration, which the tests never do.
-          python .github/scripts/ha_requirements.py modbus | xargs -d '\n' pip install
+          # SunSpec uses core Modbus and pytest-homeassistant mocks Bluetooth.
+          python .github/scripts/ha_requirements.py modbus bluetooth > "$RUNNER_TEMP/ha-requirements.txt"
+          pip install -r "$RUNNER_TEMP/ha-requirements.txt"
       - name: Run mypy
         # Paths, strictness and per-module exceptions all live in
         # [tool.mypy] in pyproject.toml.
@@ -141,11 +139,9 @@ jobs:
             voluptuous-serialize \
             "modbus-connection[tmodbus]>=4.12.0,<5" \
             "tmodbus>=0.6.2"
-          # The core modbus integration's own pins (pymodbus among them):
-          # this integration depends on it for its connections, and Home
-          # Assistant installs those requirements only when it loads the
-          # integration, which the tests never do.
-          python .github/scripts/ha_requirements.py modbus | xargs -d '\n' pip install
+          # SunSpec uses core Modbus and pytest-homeassistant mocks Bluetooth.
+          python .github/scripts/ha_requirements.py modbus bluetooth > "$RUNNER_TEMP/ha-requirements.txt"
+          pip install -r "$RUNNER_TEMP/ha-requirements.txt"
       - name: Run tests
         # One worker per core; pytest-xdist comes with the HA test plugin.
         # --cov measures coverage and fails the job below the threshold
